@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ArtType {
+  MOVIE
+  MUSIC
+  BOOK
+  VISUAL
+  VIDEO
+}
+
+model User {
+  id       String  @id @default(uuid())
+  email    String  @unique
+  password String?
+  name     String?
+  bio      String?
+
+  // Demographics
+  age       Int?
+  latitude  Float?
+  longitude Float?
+
+  tasteTags TasteTag[] @relation("UserTasteTags")
+
+  logs   Log[]
+  groups GroupMember[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([latitude, longitude])
+}
+
+model ArtEntity {
+  id          String  @id @default(uuid())
+  artType     ArtType
+  title       String
+  description String?
+  metadata    Json?
+
+  tasteTags TasteTag[] @relation("ArtTasteTags")
+
+  logs Log[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([artType])
+}
+
+model Log {
+  id      String  @id @default(uuid())
+  content String?
+
+  // Granular rating (1-100 scale)
+  rating Int? @db.SmallInt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  artEntityId String
+  artEntity   ArtEntity @relation(fields: [artEntityId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([artEntityId])
+}
+
+model Group {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+
+  tasteTags TasteTag[]    @relation("GroupTasteTags")
+  members   GroupMember[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GroupMember {
+  id String @id @default(uuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  groupId String
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  role String @default("MEMBER") // 'ADMIN' or 'MEMBER'
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, groupId])
+  @@index([userId])
+  @@index([groupId])
+}
+
+model TasteTag {
+  id   String @id @default(uuid())
+  name String @unique
+
+  users  User[]      @relation("UserTasteTags")
+  arts   ArtEntity[] @relation("ArtTasteTags")
+  groups Group[]     @relation("GroupTasteTags")
+
+  createdAt DateTime @default(now())
+
+  @@index([name])
+}
